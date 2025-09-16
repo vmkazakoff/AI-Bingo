@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Буллщит Бинго</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .reset-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            background: #ff6b81;
+            transform: rotate(180deg);
+        }
+
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .cell {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px 5px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            color: #495057;
+            transition: all 0.3s ease;
+            user-select: none;
+            word-break: break-word;
+            overflow: hidden;
+            aspect-ratio: 1;
+        }
+
+        .cell:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .cell.selected {
+            background: #4cd137;
+            color: white;
+            border-color: #44bd32;
+            transform: scale(0.95);
+        }
+
+        .cell.free {
+            background: #ffa502;
+            color: white;
+            font-weight: bold;
+        }
+
+        .status {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+                max-width: 100%;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .cell {
+                font-size: 11px;
+                padding: 8px 3px;
+            }
+            
+            .bingo-grid {
+                gap: 6px;
+            }
+            
+            .status {
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 8px;
+            }
+            
+            h1 {
+                font-size: 18px;
+            }
+            
+            .cell {
+                font-size: 10px;
+                padding: 6px 2px;
+            }
+            
+            .bingo-grid {
+                gap: 4px;
+            }
+            
+            .status {
+                font-size: 12px;
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .container {
+                max-width: 700px;
+            }
+            
+            .cell {
+                font-size: 14px;
+                padding: 12px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ИИ Буллщит Бинго</h1>
+            <button class="reset-btn" onclick="resetGame()">↺</button>
+        </div>
+        
+        <div class="bingo-grid" id="bingoGrid"></div>
+        
+        <div class="status" id="status">Выберите клетки, фразы из которых вы услышали</div>
+    </div>
+
+    <script>
+        const aiMemes = [
+            "Модель температурит",
+            "Это просто бред модели",
+            "Наиболее вероятный токен",
+            "Начните с чистого листа",
+            "Квинтэссенция информации",
+            "Правдоподобные галлюцинации",
+            "Контролируемые галлюцинации",
+            "ИИ это просто инструмент",
+            "ИИ — это как Т9, но на стероидах",
+            "А какой ИИ самый лучший?",
+            "А можно пример промта?",
+            "ИИ отнимет нашу работу",
+            "Роботы нас заменят",
+            "ИИ вообще ничего сам не может",
+            "Те, кто освоит ИИ заменят тех, кто его не освоит",
+            "А как загрузить файл?",
+            "А как написать с новой строки?",
+            "А это бесплатно?",
+            "Цепочка рассуждений",
+            "С ИИ надо говорить как с тупым и ленивым",
+            "ИИ супер-внушаемая система",
+            "Почему ИИ такой тупой?",
+            "Нейросеть — это не человек",
+            "Он просто угадывает следующее слово",
+            "Мусор на вход — мусор на выход",
+            "Я быстрее сам сделаю",
+            "А он может написать промт за меня?",
+            "ИИ убедительно симулирует понимание"
+        ];
+
+        let selectedCells = JSON.parse(localStorage.getItem('bingoSelection')) || {};
+        let bingoPhrases = [];
+
+        function initializeGame() {
+            // Выбираем случайные 24 фразы из массива
+            const shuffled = [...aiMemes].sort(() => Math.random() - 0.5);
+            bingoPhrases = shuffled.slice(0, 24);
+            
+            // Добавляем FREE в центр
+            bingoPhrases.splice(12, 0, "FREE");
+            
+            const grid = document.getElementById('bingoGrid');
+            grid.innerHTML = '';
+            
+            bingoPhrases.forEach((phrase, index) => {
+                const cell = document.createElement('div');
+                cell.className = `cell ${phrase === "FREE" ? 'free' : ''} ${selectedCells[index] ? 'selected' : ''}`;
+                cell.textContent = phrase;
+                cell.onclick = () => toggleCell(index);
+                grid.appendChild(cell);
+            });
+        }
+
+        function toggleCell(index) {
+            if (bingoPhrases[index] === "FREE") return;
+            
+            const cells = document.querySelectorAll('.cell');
+            cells[index].classList.toggle('selected');
+            
+            if (selectedCells[index]) {
+                delete selectedCells[index];
+            } else {
+                selectedCells[index] = true;
+            }
+            
+            localStorage.setItem('bingoSelection', JSON.stringify(selectedCells));
+            checkBingo();
+        }
+
+        function checkBingo() {
+            const winningPatterns = [
+                // Горизонтальные линии
+                [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
+                // Вертикальные линии
+                [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
+                // Диагонали
+                [0,6,12,18,24], [4,8,12,16,20]
+            ];
+
+            for (const pattern of winningPatterns) {
+                if (pattern.every(index => selectedCells[index] || index === 12)) {
+                    celebrateWin();
+                    return;
+                }
+            }
+        }
+
+        function celebrateWin() {
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+            
+            setTimeout(() => {
+                confetti({
+                    particleCount: 200,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 }
+                });
+                
+                confetti({
+                    particleCount: 200,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 }
+                });
+            }, 250);
+        }
+
+        function resetGame() {
+            selectedCells = {};
+            localStorage.removeItem('bingoSelection');
+            initializeGame();
+        }
+
+        // Инициализация игры при загрузке
+        document.addEventListener('DOMContentLoaded', initializeGame);
+    </script>
+</body>
+</html>
